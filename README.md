@@ -38,15 +38,15 @@
 
 ## Tech Stack
 
-| Layer       | Tooling                                              |
-|-------------|------------------------------------------------------|
-| Frontend    | Vite + React 18 + TypeScript, Recharts, react-query  |
-| Backend     | FastAPI, pydantic-settings                           |
-| Sources     | fredapi, yfinance, httpx (crawl)                     |
-| Storage     | Parquet (pyarrow) + DuckDB（Phase 2）                 |
-| ETL         | Dagster（Phase 2）                                    |
-| Inference   | Local Ollama (Gemma3 / Qwen3) for news（Phase 3）     |
-| Brokerage   | Interactive Brokers TWS API（Phase 4）                |
+| Layer     | Tooling                                             |
+| --------- | --------------------------------------------------- |
+| Frontend  | Vite + React 18 + TypeScript, Recharts, react-query |
+| Backend   | FastAPI, pydantic-settings                          |
+| Sources   | fredapi, yfinance, httpx (crawl)                    |
+| Storage   | Parquet (pyarrow) + DuckDB（Phase 2）               |
+| ETL       | Dagster（Phase 2）                                  |
+| Inference | Local Ollama (Gemma3 / Qwen3) for news（Phase 3）   |
+| Brokerage | Interactive Brokers TWS API（Phase 4）              |
 
 ---
 
@@ -61,8 +61,8 @@
 
 ## Data Sources (Phase 1)
 
-| Topic     | Series ID                                                                | Source   |
-|-----------|--------------------------------------------------------------------------|----------|
+| Topic     | Series ID                                                                 | Source   |
+| --------- | ------------------------------------------------------------------------- | -------- |
 | Yields    | DGS1MO, DGS3MO, DGS6MO, DGS1, DGS2, DGS3, DGS5, DGS7, DGS10, DGS20, DGS30 | FRED     |
 | Spreads   | T10Y2Y, T10Y3M                                                            | FRED     |
 | CPI       | CPIAUCSL, CPILFESL                                                        | FRED     |
@@ -125,16 +125,16 @@ US_FD/
 
 ### 0. Prerequisites
 
-| 項目          | 說明                                                               | 檢查                  |
-|---------------|--------------------------------------------------------------------|------------------------|
-| Python ≥ 3.11 | 建議用 venv，不要動全域                                            | `python --version`     |
-| Node ≥ 20     | Vite 7 需要                                                        | `node --version`       |
-| FRED API Key  | 免費註冊：https://fred.stlouisfed.org/docs/api/api_key.html       | —                      |
+| 項目           | 說明                                                        | 檢查                  |
+| -------------- | ----------------------------------------------------------- | --------------------- |
+| Python ≥ 3.11 | 建議用 venv，不要動全域                                     | `python --versiong` |
+| Node ≥ 20     | Vite 7 需要                                                 | `node --version`    |
+| FRED API Key   | 免費註冊：https://fred.stlouisfed.org/docs/api/api_key.html | —                    |
 
 ### 1. Backend
 
 ```powershell
-cd "E:\U.S. Treasury Securities\US_FD\backend"
+cd "E:\U.S.-Treasury-Securities-FD\backend"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install fastapi "uvicorn[standard]" fredapi yfinance pandas pyarrow python-dotenv pydantic-settings
@@ -182,7 +182,7 @@ GET /api/credit?years=5                      # IG OAS / HY OAS / MOVE
 
 ## Roadmap
 
-- [x] Phase 1 — Toy test（殖利率 / 通膨 / Fed / 信用）
+- [X] Phase 1 — Toy test（殖利率 / 通膨 / Fed / 信用）
 - [ ] Phase 2 — Dagster ETL + DuckDB 查詢層
 - [ ] Phase 3 — PMI / FOMC PDF / 經濟日曆 / 新聞爬蟲 + 本地 LLM 摘要
 - [ ] Phase 4 — IBKR 盈透 API 即時報價與下單
