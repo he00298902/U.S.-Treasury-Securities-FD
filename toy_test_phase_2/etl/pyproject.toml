@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fdash-etl"
+version = "0.2.0"
+description = "FDASH Phase 2 ETL — fetches FRED/yfinance, writes parquet."
+requires-python = ">=3.11"
+dependencies = [
+    "dagster>=1.8",
+    "dagster-webserver>=1.8",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "pydantic-settings>=2.5",
+    "python-dotenv>=1.0",
+    "fredapi>=0.5",
+    "yfinance>=0.2.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["fdash_etl*"]
+
+[tool.dagster]
+module_name = "fdash_etl.definitions"
