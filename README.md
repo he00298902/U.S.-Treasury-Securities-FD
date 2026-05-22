@@ -136,7 +136,7 @@ US_FD/
 ```powershell
 cd "E:\U.S.-Treasury-Securities-FD\backend"
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps2
 pip install fastapi "uvicorn[standard]" fredapi yfinance pandas pyarrow python-dotenv pydantic-settings
 
 # 編輯 .env，填入：
@@ -180,9 +180,8 @@ GET /api/credit?years=5                      # IG OAS / HY OAS / MOVE
 
 ---
 
-## Roadmap
+## Roadmap Phase 1 — Toy test（殖利率 / 通膨 / Fed / 信用）
 
-- [X] Phase 1 — Toy test（殖利率 / 通膨 / Fed / 信用）
-- [ ] Phase 2 — Dagster ETL + DuckDB 查詢層
-- [ ] Phase 3 — PMI / FOMC PDF / 經濟日曆 / 新聞爬蟲 + 本地 LLM 摘要
-- [ ] Phase 4 — IBKR 盈透 API 即時報價與下單
+- [X] Phase 2 — Dagster ETL + DuckDB 查詢層
+- [ ] Phase 3 — PMI / FOMC PDF / 經濟日曆 / 新聞爬蟲 + 本地 LLM 摘要 with vLLM + Qwen3: 14B
+- [ ] Phase 4 — IBKR 盈透 API 即時報價
