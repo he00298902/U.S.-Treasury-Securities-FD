@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from .config import settings
+from .io import existing_max_date
 
 YIELD_SERIES = [
     "DGS1MO", "DGS3MO", "DGS6MO", "DGS1", "DGS2", "DGS3",
@@ -60,13 +61,30 @@ def _real_fred(series: str, observation_start: date) -> pd.DataFrame:
     return pd.DataFrame({"date": s.index, "series": series, "value": s.values})
 
 
+def _incremental_start(series: str, default_lookback_days: int) -> date | None:
+    """Where to start fetching: day after disk's latest, or default lookback if empty.
+
+    Returns None if disk already covers today (nothing to fetch)."""
+    last = existing_max_date("fred", series)
+    if last is None:
+        return date.today() - timedelta(days=default_lookback_days)
+    obs_start = last + timedelta(days=1)
+    return None if obs_start > date.today() else obs_start
+
+
 def fetch_yield(series: str) -> pd.DataFrame:
     if settings.use_real_data:
-        return _real_fred(series, date.today() - timedelta(days=120))
+        obs_start = _incremental_start(series, default_lookback_days=120)
+        if obs_start is None:
+            return pd.DataFrame(columns=["date", "series", "value"])
+        return _real_fred(series, obs_start)
     return _mock_yield(series)
 
 
 def fetch_inflation(series: str) -> pd.DataFrame:
     if settings.use_real_data:
-        return _real_fred(series, date.today() - timedelta(days=365 * 7))
+        obs_start = _incremental_start(series, default_lookback_days=365 * 7)
+        if obs_start is None:
+            return pd.DataFrame(columns=["date", "series", "value"])
+        return _real_fred(series, obs_start)
     return _mock_inflation(series)

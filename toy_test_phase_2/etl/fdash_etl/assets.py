@@ -1,6 +1,4 @@
 """Dagster assets that fetch + write parquet partitioned by year."""
-from __future__ import annotations
-
 from dagster import AssetExecutionContext, MetadataValue, Output, asset
 
 from .fetchers import (
@@ -9,7 +7,7 @@ from .fetchers import (
     fetch_inflation,
     fetch_yield,
 )
-from .io import write_partitioned
+from .io import merge_partitioned
 
 
 @asset(
@@ -21,7 +19,7 @@ def yield_series_parquet(context: AssetExecutionContext) -> Output[dict]:
     files: list[str] = []
     for sid in YIELD_SERIES:
         df = fetch_yield(sid)
-        paths = write_partitioned("fred", sid, df)
+        paths = merge_partitioned("fred", sid, df)
         written[sid] = len(df)
         files.extend(str(p) for p in paths)
         context.log.info(f"{sid}: wrote {len(df)} rows to {len(paths)} file(s)")
@@ -44,7 +42,7 @@ def inflation_series_parquet(context: AssetExecutionContext) -> Output[dict]:
     files: list[str] = []
     for sid in INFLATION_SERIES:
         df = fetch_inflation(sid)
-        paths = write_partitioned("fred", sid, df)
+        paths = merge_partitioned("fred", sid, df)
         written[sid] = len(df)
         files.extend(str(p) for p in paths)
         context.log.info(f"{sid}: wrote {len(df)} rows to {len(paths)} file(s)")
