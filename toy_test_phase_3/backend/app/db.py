@@ -31,6 +31,15 @@ def _glob(*parts: str) -> str:
     return (settings.data_dir.joinpath(*parts)).as_posix()
 
 
+def _iso(ts) -> str | None:
+    """Render a datetime/Timestamp as ISO 8601, None-safe."""
+    if ts is None:
+        return None
+    if hasattr(ts, "isoformat"):
+        return ts.isoformat()
+    return str(ts)
+
+
 def yield_curve() -> list[dict]:
     """Latest value per yield series → yield curve snapshot."""
     sql = f"""
@@ -85,6 +94,14 @@ def inflation(years: int) -> list[dict]:
 
 def pmi(months: int) -> list[dict]:
     """ISM PMI manufacturing (NAPMPI) and services (NAPMNMI) over the last N months."""
+    mfg_dir = settings.data_dir / "fred" / "NAPMPI"
+    svc_dir = settings.data_dir / "fred" / "NAPMNMI"
+    mfg_ok = mfg_dir.exists() and any(mfg_dir.glob("*.parquet"))
+    svc_ok = svc_dir.exists() and any(svc_dir.glob("*.parquet"))
+    if not mfg_ok or not svc_ok:
+        # SQL does FULL OUTER JOIN on both; if either glob is empty,
+        # DuckDB's read_parquet would throw IOError.
+        return []
     sql = f"""
     WITH mfg AS (
         SELECT date, value FROM read_parquet('{_glob("fred", "NAPMPI", "*.parquet")}')
@@ -161,13 +178,13 @@ def fomc_latest() -> dict | None:
         return None
     return {
         "id": row[0],
-        "published_at": str(row[1]),
+        "published_at": _iso(row[1]),
         "title": row[2],
         "url": row[3],
         "text": row[4],
         "summary_zh": row[5],
         "model": row[6],
-        "generated_at": str(row[7]) if row[7] is not None else None,
+        "generated_at": _iso(row[7]),
     }
 
 
@@ -183,7 +200,7 @@ def fomc_list(limit: int) -> list[dict]:
     """
     rows = _con().execute(sql).fetchall()
     return [
-        {"id": r[0], "published_at": str(r[1]), "title": r[2], "url": r[3]}
+        {"id": r[0], "published_at": _iso(r[1]), "title": r[2], "url": r[3]}
         for r in rows
     ]
 
@@ -221,7 +238,7 @@ def news_recent(days: int) -> list[dict]:
     return [
         {
             "id": r[0],
-            "published_at": str(r[1]),
+            "published_at": _iso(r[1]),
             "title": r[2],
             "url": r[3],
             "summary_en": r[4],

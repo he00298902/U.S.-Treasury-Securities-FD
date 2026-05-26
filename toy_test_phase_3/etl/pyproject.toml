@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fdash-etl"
-version = "0.2.0"
-description = "FDASH Phase 3 ETL — FRED + FOMC/news crawlers + Ollama LLM summaries."
+version = "0.3.0"
+description = "FDASH Phase 3 ETL — FRED + FOMC/news crawlers + vLLM (OpenAI-compatible) summaries."
 requires-python = ">=3.11"
 dependencies = [
     "dagster>=1.8",

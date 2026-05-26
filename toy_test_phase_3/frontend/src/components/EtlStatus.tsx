@@ -27,7 +27,9 @@ export function EtlStatus({ data }: { data: EtlStatusT }) {
             {data.files.map((f) => (
               <tr key={`${f.source}/${f.series}/${f.file}`} style={{ borderTop: "1px solid #1e293b" }}>
                 <td style={td}>{f.source}</td>
-                <td style={td}>{f.series}</td>
+                <td style={f.series ? td : { ...td, color: "#475569" }}>
+                  {f.series || "—"}
+                </td>
                 <td style={{ ...td, color: "#64748b" }}>{f.file}</td>
                 <td style={{ ...td, textAlign: "right" }}>{f.rows.toLocaleString()}</td>
                 <td style={{ ...td, color: "#94a3b8" }}>{new Date(f.last_modified).toLocaleString()}</td>

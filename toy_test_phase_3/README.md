@@ -74,28 +74,28 @@ ETL 維持 rsync-style 增量爬取(只爬磁碟上沒有的日期),所有寫檔
 
 ## What's new vs Phase 2
 
-| 區塊        | Phase 2 已有                                       | Phase 3 加上                                                  |
-| ----------- | -------------------------------------------------- | ------------------------------------------------------------- |
-| ETL sources | FRED yields (DGS\*), FRED CPI (CPI\*)              | + ISM PMI (NAPMPI, NAPMNMI), FOMC HTML, Fed press RSS         |
-| ETL assets  | `yield_series_parquet`, `inflation_series_parquet` | + `pmi_series_parquet`, `fomc_documents`, `news_items`, `news_summaries` |
-| Storage     | `data/fred/{series}/{year}.parquet`                | + `data/fomc/`, `data/news/`, `data/summaries/`               |
-| LLM         | —                                                  | vLLM (OpenAI-compat) → Qwen2.5-7B-Instruct-AWQ                |
-| Backend     | `/api/yields/*`, `/api/inflation`, `/api/etl/*`    | + `/api/pmi`, `/api/fomc/*`, `/api/news`                      |
-| Frontend    | YieldCurve, InflationChart, EtlStatus              | + PMIChart, FOMCPanel, NewsPanel                              |
-| Schedule    | `0 16 * * 1-5` UTC                                 | `0 16 * * 1-5` **Asia/Taipei**                                |
+| 區塊        | Phase 2 已有                                           | Phase 3 加上                                                                    |
+| ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| ETL sources | FRED yields (DGS\*), FRED CPI (CPI\*)                  | + ISM PMI (NAPMPI, NAPMNMI), FOMC HTML, Fed press RSS                           |
+| ETL assets  | `yield_series_parquet`, `inflation_series_parquet` | +`pmi_series_parquet`, `fomc_documents`, `news_items`, `news_summaries` |
+| Storage     | `data/fred/{series}/{year}.parquet`                  | +`data/fomc/`, `data/news/`, `data/summaries/`                            |
+| LLM         | —                                                     | vLLM (OpenAI-compat) → Qwen2.5-7B-Instruct-AWQ                                 |
+| Backend     | `/api/yields/*`, `/api/inflation`, `/api/etl/*`  | +`/api/pmi`, `/api/fomc/*`, `/api/news`                                   |
+| Frontend    | YieldCurve, InflationChart, EtlStatus                  | + PMIChart, FOMCPanel, NewsPanel                                                |
+| Schedule    | `0 16 * * 1-5` UTC                                   | `0 16 * * 1-5` **Asia/Taipei**                                          |
 
 ---
 
 ## Key Decisions (locked in this phase)
 
-| 項目      | 選用                                                  | 理由                                                            |
-| --------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| 項目      | 選用                                                          | 理由                                                                                                             |
+| --------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | LLM stack | **vLLM + `Qwen/Qwen2.5-7B-Instruct-AWQ`** (4-bit AWQ) | 16GB VRAM 跑得動(模型 ~5GB + KV cache + 啟用 ~3GB);OpenAI-compatible API,容易換 client;Qwen 2.5 中文能力業界頂級 |
-| LLM port  | **vLLM 起在 `:8001`**(不是預設 `:8000`)             | 避開 FastAPI backend 佔用的 `:8000`,程式預設讀 `http://localhost:8001/v1` |
-| FOMC      | **抓 HTML statement,不抓 PDF**                       | 連結固定、無 anti-bot、不需要 `pdfplumber`;Minutes/projections 之後再加 |
-| News      | **federalreserve.gov RSS feed**(`press_all`)         | 設計給機器讀的,合法、零反爬;不碰 investing.com/Cloudflare 站  |
-| PMI       | **FRED 系列 NAPMPI / NAPMNMI**                        | ISM 報告本體付費,但 headline number 在 FRED 上有,走既有 fetcher 邏輯 |
-| Schedule  | `execution_timezone="Asia/Taipei"`                    | Phase 2 那個 16:00 UTC 對台北 = 凌晨 00:00,與「美股收盤後」不符 |
+| LLM port  | **vLLM 起在 `:8001`**(不是預設 `:8000`)             | 避開 FastAPI backend 佔用的 `:8000`,程式預設讀 `http://localhost:8001/v1`                                    |
+| FOMC      | **抓 HTML statement,不抓 PDF**                          | 連結固定、無 anti-bot、不需要 `pdfplumber`;Minutes/projections 之後再加                                        |
+| News      | **federalreserve.gov RSS feed**(`press_all`)          | 設計給機器讀的,合法、零反爬;不碰 investing.com/Cloudflare 站                                                     |
+| PMI       | **FRED 系列 NAPMPI / NAPMNMI**                          | ISM 報告本體付費,但 headline number 在 FRED 上有,走既有 fetcher 邏輯                                             |
+| Schedule  | `execution_timezone="Asia/Taipei"`                          | Phase 2 那個 16:00 UTC 對台北 = 凌晨 00:00,與「美股收盤後」不符                                                  |
 
 ---
 
@@ -152,44 +152,48 @@ toy_test_phase_3/
 ## Data Schemas
 
 ### `data/fred/{series}/{year}.parquet`
-| col    | type      | note                       |
-| ------ | --------- | -------------------------- |
-| date   | timestamp | 觀測日                     |
-| series | string    | FRED series ID             |
-| value  | float64   | 利率 / CPI level / PMI 值  |
+
+| col    | type      | note                      |
+| ------ | --------- | ------------------------- |
+| date   | timestamp | 觀測日                    |
+| series | string    | FRED series ID            |
+| value  | float64   | 利率 / CPI level / PMI 值 |
 
 ### `data/fomc/{YYYY-MM-DD}.parquet`(每場會議一檔)
+
 | col          | type      | note                                  |
 | ------------ | --------- | ------------------------------------- |
 | meeting_date | timestamp | FOMC 會議日                           |
 | title        | string    | 來自 RSS entry                        |
 | url          | string    | federalreserve.gov press release link |
-| html         | string    | 原 HTML(保留供 debug)                |
-| text         | string    | 純文字 body(BeautifulSoup 抽出)     |
+| html         | string    | 原 HTML(保留供 debug)                 |
+| text         | string    | 純文字 body(BeautifulSoup 抽出)       |
 | fetched_at   | timestamp | 爬取時間 UTC                          |
 
 ### `data/news/{year}-{month}.parquet`
-| col            | type      | note                            |
-| -------------- | --------- | ------------------------------- |
-| id             | string    | sha1(url),做 dedup key         |
-| published_at   | timestamp | RSS `published`                 |
-| title          | string    |                                 |
-| url            | string    |                                 |
-| summary_en     | string    | RSS `summary`(可能為空)        |
-| source         | string    | e.g. "fed_press"                |
-| fetched_at     | timestamp |                                 |
+
+| col          | type      | note                      |
+| ------------ | --------- | ------------------------- |
+| id           | string    | sha1(url),做 dedup key    |
+| published_at | timestamp | RSS `published`         |
+| title        | string    |                           |
+| url          | string    |                           |
+| summary_en   | string    | RSS `summary`(可能為空) |
+| source       | string    | e.g. "fed_press"          |
+| fetched_at   | timestamp |                           |
 
 ### `data/summaries/{year}-{month}.parquet`
-| col            | type      | note                                                |
-| -------------- | --------- | --------------------------------------------------- |
-| id             | string    | 對應 news/fomc 的 id                                |
-| source_kind    | string    | "fomc" or "news"                                    |
-| source_date    | timestamp | meeting_date 或 published_at                        |
-| title          | string    |                                                     |
-| url            | string    |                                                     |
-| summary_zh     | string    | LLM 產出的繁體中文摘要(100 字內,聚焦利率/通膨/債市影響) |
-| model          | string    | e.g. "Qwen/Qwen2.5-7B-Instruct-AWQ"                 |
-| generated_at   | timestamp |                                                     |
+
+| col          | type      | note                                                    |
+| ------------ | --------- | ------------------------------------------------------- |
+| id           | string    | 對應 news/fomc 的 id                                    |
+| source_kind  | string    | "fomc" or "news"                                        |
+| source_date  | timestamp | meeting_date 或 published_at                            |
+| title        | string    |                                                         |
+| url          | string    |                                                         |
+| summary_zh   | string    | LLM 產出的繁體中文摘要(100 字內,聚焦利率/通膨/債市影響) |
+| model        | string    | e.g. "Qwen/Qwen2.5-7B-Instruct-AWQ"                     |
+| generated_at | timestamp |                                                         |
 
 ---
 
@@ -215,13 +219,13 @@ toy_test_phase_3/
 
 ### 0. Prerequisites
 
-| 項目              | 版本/要求       | 檢查                                 |
-| ----------------- | --------------- | ------------------------------------ |
-| Python            | ≥ 3.11          | `python --version`                   |
-| Node              | ≥ 20            | `node --version`                     |
-| **WSL2 + CUDA**   | Ubuntu 22.04+,NVIDIA driver ≥ 535 | vLLM 不原生支援 Windows。要嘛 WSL2 + CUDA 跑、要嘛用官方 Docker image |
-| **GPU**           | NVIDIA, ≥ 16 GB VRAM | 7B AWQ 約 5GB 模型 + 3GB KV cache;14B AWQ 需要 ~15GB,16GB 會很緊 |
-| FRED API key      | —               | https://fred.stlouisfed.org/docs/api |
+| 項目                  | 版本/要求                          | 檢查                                                                  |
+| --------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| Python                | ≥ 3.11                            | `python --version`                                                  |
+| Node                  | ≥ 20                              | `node --version`                                                    |
+| **WSL2 + CUDA** | Ubuntu 22.04+,NVIDIA driver ≥ 535 | vLLM 不原生支援 Windows。要嘛 WSL2 + CUDA 跑、要嘛用官方 Docker image |
+| **GPU**         | NVIDIA, ≥ 16 GB VRAM              | 7B AWQ 約 5GB 模型 + 3GB KV cache;14B AWQ 需要 ~15GB,16GB 會很緊      |
+| FRED API key          | —                                 | https://fred.stlouisfed.org/docs/api                                  |
 
 ### 1. vLLM 起服務(在 WSL2 或 Docker 內)
 
@@ -351,6 +355,6 @@ python -m pytest tests/ -v
 
 ## Roadmap (Phase 4)
 
-- IBKR TWS API(即時報價 / 下單)
+- IBKR TWS API(即時報價)
 - Sentiment 分數(從 LLM 摘要再生一輪 score)
 - Vector store 對 FOMC + Minutes 做歷史比對

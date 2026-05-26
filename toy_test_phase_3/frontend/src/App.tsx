@@ -63,8 +63,12 @@ export default function App() {
 
   useEffect(() => { load(); }, [load]);
 
-  const anyError =
-    health.error || curve.error || infl.error || pmiState.error || fomcState.error || newsState.error || etl.error;
+  // 503 = "no parquet yet, materialize the asset" — already shown inline as "No data".
+  // Only surface non-503 errors (real backend bugs, fetch failures) in the global banner.
+  const isRealError = (e: string | null): e is string => e !== null && !e.includes("503");
+  const realErrors = [curve.error, infl.error, pmiState.error, fomcState.error, newsState.error, etl.error]
+    .filter(isRealError);
+  const anyError = realErrors[0] ?? null;
 
   return (
     <div style={{ maxWidth: 1080, margin: "0 auto", padding: 24 }}>

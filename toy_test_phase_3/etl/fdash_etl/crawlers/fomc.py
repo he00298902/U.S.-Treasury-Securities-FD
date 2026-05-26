@@ -34,12 +34,17 @@ def _extract_body(html: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
-def fetch_fomc_documents(max_entries: int = 12) -> pd.DataFrame:
-    """Return DataFrame of recent FOMC statements with full HTML + extracted text."""
+def fetch_fomc_documents() -> pd.DataFrame:
+    """Return DataFrame of recent FOMC statements with full HTML + extracted text.
+
+    Walks every entry the Fed RSS feed serves (typically 25-50 most recent) and
+    keeps the ones whose title matches `FOMC_TITLE_RE`. Dedup by URL hash is done
+    downstream by `merge_doc_table` so re-runs are cheap.
+    """
     feed = feedparser.parse(FED_MONETARY_RSS)
     rows: list[dict] = []
     with httpx.Client(timeout=HTTP_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
-        for entry in feed.entries[:max_entries]:
+        for entry in feed.entries:
             title = entry.get("title", "")
             if not FOMC_TITLE_RE.search(title):
                 continue

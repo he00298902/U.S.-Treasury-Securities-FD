@@ -140,7 +140,7 @@ def _build_summary_rows(docs: pd.DataFrame, source_kind: str, text_col: str, alr
     for _, doc in docs.iterrows():
         if doc["id"] in already:
             continue
-        text = doc.get(text_col) or doc.get("summary_en") or doc.get("title") or ""
+        text = doc.get(text_col) or doc.get("title") or ""
         if not text:
             continue
         try:
@@ -156,7 +156,6 @@ def _build_summary_rows(docs: pd.DataFrame, source_kind: str, text_col: str, alr
             "summary_zh": summary,
             "model": settings.llm_model,
             "generated_at": pd.Timestamp(datetime.now(timezone.utc)),
-            "published_at": doc["published_at"],
         })
     return pd.DataFrame(rows)
 
@@ -164,7 +163,7 @@ def _build_summary_rows(docs: pd.DataFrame, source_kind: str, text_col: str, alr
 @asset(
     group_name="llm",
     deps=[fomc_documents, news_items],
-    description="Chinese summaries via Ollama qwen2.5:7b for unseen fomc + news entries.",
+    description="Chinese summaries via vLLM (Qwen2.5-7B-AWQ) for unseen fomc + news entries.",
 )
 def news_summaries(context: AssetExecutionContext) -> Output[dict]:
     if not is_llm_up():
@@ -201,7 +200,7 @@ def news_summaries(context: AssetExecutionContext) -> Output[dict]:
     out = pd.concat(generated_rows, ignore_index=True)
     if out.empty:
         return Output(value={"generated": 0}, metadata={"generated": 0})
-    paths = merge_doc_table("summaries", out)
+    paths = merge_doc_table("summaries", out, date_col="source_date")
     context.log.info(f"Summaries: generated {len(out)} -> {len(paths)} file(s)")
     return Output(
         value={"generated": len(out)},
